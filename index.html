@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b2418">
+<title>Foot Challenge</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:#071b12;color:#fff}
+body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.app{max-width:520px;margin:auto;min-height:100vh;background:#0b2418}
+header{padding:18px;background:linear-gradient(135deg,#0d6b3b,#06351f);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+.logo{font-size:23px;font-weight:800}.points{background:#fff;color:#08733d;padding:8px 12px;border-radius:20px;font-weight:800}
+main{padding:18px 16px 28px}.screen{display:none}.screen.active{display:block}
+h1{font-size:28px;margin:8px 0}.sub{color:#b8cbbf;margin-bottom:18px}
+.grid{display:grid;gap:12px}.card{width:100%;border:0;border-radius:18px;padding:19px;text-align:left;color:white;font-size:18px;font-weight:800;cursor:pointer;min-height:92px;background:#123c29}.card:active,.shoot button:active,.answers button:active,button:active{transform:scale(.98)}
+.card small{display:block;color:#b8cbbf;font-size:13px;margin-top:7px;font-weight:500}
+button{border:0;border-radius:13px;padding:13px 16px;font-weight:800;cursor:pointer}.primary{background:#21c878;color:#042615}.secondary{background:#244b39;color:#fff}
+.back{background:none;color:#b8cbbf;padding:4px 0;margin-bottom:8px}.center{text-align:center}
+.goal{height:235px;border:5px solid #fff;border-bottom:0;border-radius:12px 12px 0 0;position:relative;margin:18px auto;width:94%;background:repeating-linear-gradient(45deg,transparent 0 18px,#ffffff18 19px 20px)}
+.keeper{font-size:58px;position:absolute;left:50%;top:65px;transform:translateX(-50%);transition:.25s}.ball{font-size:36px;position:absolute;left:50%;bottom:14px;transform:translateX(-50%);transition:.3s}
+.shoot{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.shoot button{font-size:25px;background:#183e2b;color:#fff}
+.answers{display:grid;gap:10px;margin-top:15px}.answers button{text-align:left;background:#183e2b;color:#fff}.answers button.correct{background:#167c48}.answers button.wrong{background:#8b2f2f}
+.big{font-size:46px;font-weight:900;margin:20px 0}.notice{min-height:42px;margin:12px 0;color:#d9eee2}.row{display:flex;gap:10px;flex-wrap:wrap}.stat{background:#123c29;border-radius:15px;padding:15px;flex:1;min-width:120px}.rank{display:flex;justify-content:space-between;padding:13px;border-bottom:1px solid #234a38}.badge{display:inline-block;background:#183e2b;padding:8px 12px;border-radius:20px;margin:5px 4px 0 0}
+.progress{height:8px;background:#183e2b;border-radius:8px;overflow:hidden;margin:12px 0}.progress i{display:block;height:100%;background:#21c878;width:0}
+footer{padding:14px;text-align:center;color:#719382;font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="logo">⚽ Foot Challenge</div><div class="points" id="points">0 pts</div></header>
+<main>
+<section id="home" class="screen active">
+<h1>Bienvenue 👋</h1><div class="sub">Joue, gagne des points et progresse.</div>
+<div class="grid">
+<button class="card" id="goPenalty">⚽ Penalty Challenge<small>5 tirs pour battre le gardien</small></button>
+<button class="card" id="goGuess">🧠 Devine le joueur<small>Reconnais les stars du football</small></button>
+<button class="card" id="goQuiz">❓ Quiz Football<small>10 questions pour tester tes connaissances</small></button>
+<button class="card" id="goRanking">🏆 Classement<small>Compare ton score</small></button>
+<button class="card" id="goProfile">👤 Mon profil<small>Statistiques et badges</small></button>
+</div></section>
+
+<section id="penalty" class="screen">
+<button class="back" id="backPen">← Accueil</button><h2>⚽ Penalty Challenge</h2>
+<div class="sub" id="penInfo">Tir 1/5</div>
+<div class="goal"><div class="keeper" id="keeper">🧤</div><div class="ball" id="ball">⚽</div></div>
+<div class="shoot"><button data-dir="left">↖️</button><button data-dir="center">⬆️</button><button data-dir="right">↗️</button></div>
+<div class="notice center" id="penNotice">Choisis une direction.</div>
+</section>
+
+<section id="guess" class="screen">
+<button class="back" id="backGuess">← Accueil</button><h2>🧠 Devine le joueur</h2>
+<div class="center"><div class="big" id="guessEmoji">👤</div><div id="guessHint" class="sub"></div></div>
+<div class="answers" id="guessAnswers"></div><div class="notice center" id="guessNotice"></div>
+</section>
+
+<section id="quiz" class="screen">
+<button class="back" id="backQuiz">← Accueil</button><h2>❓ Quiz Football</h2>
+<div class="sub" id="quizInfo"></div><div class="progress"><i id="quizProgress"></i></div>
+<div id="quizQuestion"></div><div class="answers" id="quizAnswers"></div><div class="notice center" id="quizNotice"></div>
+</section>
+
+<section id="result" class="screen center">
+<h2 id="resultTitle">Résultat</h2><div class="big" id="resultScore"></div><div id="resultText" class="sub"></div>
+<div class="row" style="justify-content:center"><button class="primary" id="replay">Rejouer</button><button class="secondary" id="resultHome">Accueil</button></div>
+</section>
+
+<section id="ranking" class="screen">
+<button class="back" id="backRanking">← Accueil</button><h2>🏆 Classement</h2>
+<div class="rank"><b>🥇 Karim</b><span>12 450 pts</span></div><div class="rank"><b>🥈 Amadou</b><span>10 800 pts</span></div><div class="rank"><b>🥉 Moussa</b><span>9 950 pts</span></div><div class="rank"><b>⭐ Toi</b><span id="myRank">0 pts</span></div>
+</section>
+
+<section id="profile" class="screen">
+<button class="back" id="backProfile">← Accueil</button><h2>👤 Mon profil</h2>
+<div class="row"><div class="stat"><b id="profilePts">0</b><br>Points</div><div class="stat"><b id="games">0</b><br>Parties</div></div>
+<h3>Badges</h3><span class="badge">⚽ Débutant</span><span class="badge">🧠 Quiz</span>
+</section>
+</main><footer>Foot Challenge • Prototype</footer>
+</div>
+
+<script>
+"use strict";
+let points=Number(localStorage.getItem("fc_points")||0);
+let games=Number(localStorage.getItem("fc_games")||0);
+
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem("fc_points",String(points));localStorage.setItem("fc_games",String(games));update();}
+function update(){$("points").textContent=points+" pts";$("profilePts").textContent=points;$("games").textContent=games;$("myRank").textContent=points+" pts";}
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));$(id).classList.add("active");update();window.scrollTo(0,0);}
+
+$("goPenalty").onclick=()=>startPenalty();
+$("goGuess").onclick=()=>startGuess();
+$("goQuiz").onclick=()=>startQuiz();
+$("goRanking").onclick=()=>show("ranking");
+$("goProfile").onclick=()=>show("profile");
+["Pen","Guess","Quiz","Ranking","Profile"].forEach(x=>$("back"+x).onclick=()=>show("home"));
+$("resultHome").onclick=()=>show("home");
+
+let penRound=0,penScore=0,penBusy=false;
+function startPenalty(){penRound=0;penScore=0;penBusy=false;$("penInfo").textContent="Tir 1/5";$("penNotice").textContent="Choisis une direction.";resetBall();show("penalty");}
+function resetBall(){$("ball").style.left="50%";$("ball").style.bottom="14px";$("keeper").style.left="50%";}
+document.querySelectorAll(".shoot button").forEach(b=>b.addEventListener("click",()=>shoot(b.dataset.dir)));
+function shoot(dir){
+ if(penBusy)return;
+ penBusy=true;
+ const saveDir=["left","center","right"][Math.floor(Math.random()*3)];
+ const ball=$("ball"),keeper=$("keeper");
+ ball.style.left=dir==="left"?"20%":dir==="right"?"80%":"50%";
+ ball.style.bottom="70%";
+ keeper.style.left=saveDir==="left"?"20%":saveDir==="right"?"80%":"50%";
+ setTimeout(()=>{
+   const goal=dir!==saveDir;
+   if(goal){penScore++;$("penNotice").textContent="⚽ BUT ! +100 points";}
+   else $("penNotice").textContent="🧤 Arrêt du gardien !";
+   penRound++;
+   if(penRound<5)$("penInfo").textContent="Tir "+(penRound+1)+"/5";
+   setTimeout(()=>{
+     if(penRound>=5){
+       const earned=penScore*100; points+=earned;games++;save();
+       showResult("Penalty terminé",penScore+"/5",earned,startPenalty);
+     }else{resetBall();penBusy=false;}
+   },500);
+ },350);
+}
+
+const players=[
+{name:"Kylian Mbappé",hint:"Attaquant français et champion du monde 2018.",emoji:"🇫🇷"},
+{name:"Mohamed Salah",hint:"Attaquant égyptien ayant joué à Liverpool.",emoji:"🇪🇬"},
+{name:"Erling Haaland",hint:"Attaquant norvégien réputé pour marquer beaucoup de buts.",emoji:"🇳🇴"},
+{name:"Vinícius Jr.",hint:"Attaquant brésilien du Real Madrid.",emoji:"🇧🇷"}];
+let guessCurrent=null;
+function startGuess(){
+ guessCurrent=players[Math.floor(Math.random()*players.length)];
+ $("guessEmoji").textContent=guessCurrent.emoji;$("guessHint").textContent=guessCurrent.hint;$("guessNotice").textContent="";
+ let opts=[guessCurrent.name,...players.filter(p=>p.name!==guessCurrent.name).sort(()=>Math.random()-.5).slice(0,3).map(p=>p.name)].sort(()=>Math.random()-.5);
+ $("guessAnswers").innerHTML="";
+ opts.forEach(name=>{const b=document.createElement("button");b.textContent=name;b.onclick=()=>answerGuess(b,name);$("guessAnswers").appendChild(b);});
+ show("guess");
+}
+function answerGuess(btn,a){
+ document.querySelectorAll("#guessAnswers button").forEach(b=>b.disabled=true);
+ const good=a===guessCurrent.name;btn.classList.add(good?"correct":"wrong");
+ const earned=good?100:0;if(good)points+=earned;games++;save();
+ $("guessNotice").textContent=good?"Bonne réponse ! +100 points":"Ce n’est pas le bon joueur.";
+ setTimeout(()=>showResult("Devine le joueur",good?"Bravo !":"À retenter",earned,startGuess),650);
+}
+
+const quiz=[
+["Quel pays a remporté la Coupe du monde 2022?",["Argentine","France","Brésil","Espagne"],"Argentine"],
+["Combien de joueurs une équipe aligne-t-elle normalement au début d’un match?",["9","10","11","12"],"11"],
+["Quel club joue au Camp Nou?",["Real Madrid","FC Barcelone","Bayern Munich","Milan AC"],"FC Barcelone"],
+["Quel poste porte généralement le numéro 1?",["Gardien","Attaquant","Milieu","Arbitre"],"Gardien"],
+["Combien de minutes dure normalement un match, hors prolongation?",["60","75","90","120"],"90"],
+["Combien de mi-temps compte un match de football?",["1","2","3","4"],"2"],
+["Quelle carte entraîne normalement une expulsion?",["Jaune","Rouge","Verte","Bleue"],"Rouge"],
+["Combien de points rapporte une victoire en championnat dans le système courant?",["1","2","3","4"],"3"],
+["Quel joueur est surnommé CR7?",["Cristiano Ronaldo","Lionel Messi","Neymar","Luka Modrić"],"Cristiano Ronaldo"],
+["Quelle partie du corps est généralement interdite pour toucher le ballon par un joueur de champ?",["Pied","Tête","Main","Poitrine"],"Main"]];
+let qi=0,qScore=0;
+function startQuiz(){qi=0;qScore=0;show("quiz");renderQuiz();}
+function renderQuiz(){
+ const q=quiz[qi];$("quizInfo").textContent="Question "+(qi+1)+"/10";$("quizProgress").style.width=((qi/10)*100)+"%";$("quizQuestion").innerHTML="<h3>"+q[0]+"</h3>";$("quizNotice").textContent="";
+ const opts=[...q[1]].sort(()=>Math.random()-.5);$("quizAnswers").innerHTML="";
+ opts.forEach(o=>{const b=document.createElement("button");b.textContent=o;b.onclick=()=>answerQuiz(b,o);$("quizAnswers").appendChild(b);});
+}
+function answerQuiz(btn,a){
+ const q=quiz[qi];document.querySelectorAll("#quizAnswers button").forEach(b=>b.disabled=true);
+ const good=a===q[2];btn.classList.add(good?"correct":"wrong");if(good){qScore++;$("quizNotice").textContent="Bonne réponse ! +100 points";}else $("quizNotice").textContent="Mauvaise réponse.";
+ setTimeout(()=>{qi++;if(qi>=10){const earned=qScore*100;points+=earned;games++;save();showResult("Quiz terminé",qScore+"/10",earned,startQuiz);}else renderQuiz();},550);
+}
+function showResult(title,score,earned,replayFn){$("resultTitle").textContent=title;$("resultScore").textContent=score;$("resultText").textContent="Tu as gagné "+earned+" points.";$("replay").onclick=replayFn;show("result");}
+update();
+</script>
+</body>
+</html>
